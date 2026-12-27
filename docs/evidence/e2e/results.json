@@ -1,0 +1,513 @@
+{
+  "started_at": "2026-12-22T21:19:43.766Z",
+  "base_url": "http://127.0.0.1:8000",
+  "steps": [
+    {
+      "step": "register",
+      "detail": "e2e-owner-mxz7ixee@example.test registered and redirected to email verification",
+      "at": "2026-12-22T21:19:45.168Z"
+    },
+    {
+      "step": "verification_email",
+      "detail": {
+        "subject": "Verify your email address",
+        "to": "e2e-owner-mxz7ixee@example.test",
+        "url_host": "127.0.0.1:8000"
+      },
+      "at": "2026-12-22T21:19:45.207Z"
+    },
+    {
+      "step": "verify_email",
+      "detail": "email verified via Mailpit-captured link and redirected to dashboard",
+      "at": "2026-12-22T21:19:45.521Z"
+    },
+    {
+      "step": "dashboard_empty_state",
+      "detail": true,
+      "at": "2026-12-22T21:19:45.610Z"
+    },
+    {
+      "step": "endpoint_created",
+      "detail": {
+        "endpointId": "1",
+        "url": "http://127.0.0.1:8000/endpoints/1"
+      },
+      "at": "2026-12-22T21:19:46.199Z"
+    },
+    {
+      "step": "first_check_completed",
+      "detail": {
+        "label": "Healthy",
+        "feedback": "Check queued. The result will appear once a worker completes it.\n\nA check is queued\n\nRun #1 (manual, queued 2026-12-22 21:19 UTC ). This page keeps showing the latest completed result until the worker finishes.\n\nRefresh this page",
+        "waited_ms": 3547
+      },
+      "at": "2026-12-22T21:19:50.247Z"
+    },
+    {
+      "step": "history_rows_after_first_check",
+      "detail": 1,
+      "at": "2026-12-22T21:19:50.766Z"
+    },
+    {
+      "step": "alert_emails_before_pref_change",
+      "detail": 1,
+      "at": "2026-12-22T21:19:50.885Z"
+    },
+    {
+      "step": "default_alert_toggles",
+      "detail": {
+        "incidentChecked": true,
+        "recoveryChecked": true
+      },
+      "at": "2026-12-22T21:19:51.114Z"
+    },
+    {
+      "step": "alert_preferences_saved",
+      "detail": "thresholds=90, 60, 30",
+      "at": "2026-12-22T21:19:51.374Z"
+    },
+    {
+      "step": "second_check_completed",
+      "detail": {
+        "label": "Expiring soon",
+        "feedback": "Check queued. The result will appear once a worker completes it.\n\nA check is queued\n\nRun #2 (manual, queued 2026-12-22 21:19 UTC ). This page keeps showing the latest completed result until the worker finishes.\n\nRefresh this page",
+        "waited_ms": 1740
+      },
+      "at": "2026-12-22T21:19:53.826Z"
+    },
+    {
+      "step": "alert_email_captured",
+      "detail": {
+        "subject": "[CertWatch] Example site expires within 90 days",
+        "to": "e2e-owner-mxz7ixee@example.test",
+        "snippet": "CertWatch alert: Certificate expires within 90 days ================================ A verified certificate check found 63 days remaining before expiry, which crosses your 90-day threshold. Endpoint: Example site (exampl"
+      },
+      "at": "2026-12-22T21:19:54.459Z"
+    },
+    {
+      "step": "delivery_history",
+      "detail": {
+        "hasSentToTransport": true,
+        "hasSubjectRow": true
+      },
+      "at": "2026-12-22T21:19:55.022Z"
+    },
+    {
+      "step": "preferences_persisted",
+      "detail": {
+        "recoveryAfter": false,
+        "thresholdsAfter": "90, 60, 30"
+      },
+      "at": "2026-12-22T21:19:55.640Z"
+    },
+    {
+      "step": "operations_page",
+      "detail": {
+        "hasConfigValid": true,
+        "mentionsOwnerEmail": true
+      },
+      "at": "2026-12-22T21:19:56.311Z"
+    },
+    {
+      "step": "dashboard_with_data",
+      "detail": {
+        "mentionsExampleSite": true
+      },
+      "at": "2026-12-22T21:19:56.714Z"
+    },
+    {
+      "step": "edit_page",
+      "detail": {
+        "explainsImmutableTarget": true
+      },
+      "at": "2026-12-22T21:19:56.908Z"
+    },
+    {
+      "step": "responsive_overflow_summary",
+      "detail": [],
+      "at": "2026-12-22T21:20:07.824Z"
+    },
+    {
+      "step": "mobile_navigation",
+      "detail": {
+        "drawerBefore": false,
+        "drawerOpen": true,
+        "ariaExpanded": "true",
+        "drawerAfterNavigate": false
+      },
+      "at": "2026-12-22T21:20:09.024Z"
+    },
+    {
+      "step": "register",
+      "detail": "e2e-second-mxz7ixee@example.test registered and redirected to email verification",
+      "at": "2026-12-22T21:20:10.066Z"
+    },
+    {
+      "step": "verification_email",
+      "detail": {
+        "subject": "Verify your email address",
+        "to": "e2e-second-mxz7ixee@example.test",
+        "url_host": "127.0.0.1:8000"
+      },
+      "at": "2026-12-22T21:20:10.075Z"
+    },
+    {
+      "step": "verify_email",
+      "detail": "email verified via Mailpit-captured link and redirected to dashboard",
+      "at": "2026-12-22T21:20:10.335Z"
+    },
+    {
+      "step": "second_user_dashboard",
+      "detail": {
+        "emptyState": true,
+        "leaksOwnerData": false
+      },
+      "at": "2026-12-22T21:20:10.359Z"
+    },
+    {
+      "step": "second_user_owner_endpoint_status",
+      "detail": 404,
+      "at": "2026-12-22T21:20:10.467Z"
+    },
+    {
+      "step": "second_user_owner_edit_page",
+      "detail": {
+        "url": "http://127.0.0.1:8000/endpoints/1/edit",
+        "title": "Not Found"
+      },
+      "at": "2026-12-22T21:20:10.584Z"
+    },
+    {
+      "step": "second_user_endpoints_list",
+      "detail": {
+        "leaksOwnerEndpoint": false
+      },
+      "at": "2026-12-22T21:20:10.847Z"
+    },
+    {
+      "step": "second_user_alerts",
+      "detail": {
+        "leaksOwnerDelivery": false
+      },
+      "at": "2026-12-22T21:20:11.031Z"
+    },
+    {
+      "step": "delete_confirm_dialog",
+      "detail": "Delete Example site and all of its history? This cannot be undone.",
+      "at": "2026-12-22T21:20:11.361Z"
+    },
+    {
+      "step": "endpoint_deleted",
+      "detail": {
+        "flashShown": true
+      },
+      "at": "2026-12-22T21:20:11.634Z"
+    },
+    {
+      "step": "deleted_endpoint_returns_404",
+      "detail": "Not Found",
+      "at": "2026-12-22T21:20:11.779Z"
+    },
+    {
+      "step": "keyboard_login_tab_order",
+      "detail": [
+        "input[password](password) focusVisible=true outline=2px none",
+        "button[button] focusVisible=true outline=2px solid",
+        "a \"Forgot your password?\" focusVisible=true outline=2px solid",
+        "ui-checkbox(remember) focusVisible=true outline=2px solid",
+        "button[submit] \"Log in\" focusVisible=true outline=2px solid",
+        "a \"Sign up\" focusVisible=true outline=2px solid",
+        "body \"CertWatch\nTLS CERTIFICATE MONITOR\nLog in\" focusVisible=false outline=3px none",
+        "a focusVisible=true outline=2px solid",
+        "a \"CertWatch\nTLS CERTIFICATE MONITOR\" focusVisible=true outline=2px solid"
+      ],
+      "at": "2026-12-22T21:20:12.164Z"
+    }
+  ],
+  "screenshots": [
+    "01-dashboard-empty-1280.png",
+    "02-endpoint-create-1280.png",
+    "03-endpoint-pending-1280.png",
+    "04-endpoint-healthy-1280.png",
+    "05-alerts-no-deliveries-1280.png",
+    "06-endpoint-expiring-1280.png",
+    "07-alerts-delivery-sent-1280.png",
+    "08-operations-1280.png",
+    "09-dashboard-with-data-1280.png",
+    "10-endpoint-edit-1280.png",
+    "responsive-dashboard-320.png",
+    "responsive-endpoint-show-320.png",
+    "responsive-alerts-320.png",
+    "responsive-dashboard-375.png",
+    "responsive-endpoint-show-375.png",
+    "responsive-alerts-375.png",
+    "responsive-dashboard-768.png",
+    "responsive-endpoint-show-768.png",
+    "responsive-alerts-768.png",
+    "responsive-dashboard-1280.png",
+    "responsive-endpoint-show-1280.png",
+    "responsive-alerts-1280.png",
+    "mobile-nav-open-375.png",
+    "mobile-endpoints-375.png",
+    "11-second-user-dashboard-1280.png"
+  ],
+  "responsive": [
+    {
+      "width": 320,
+      "page": "dashboard",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "page": "endpoints",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "page": "endpoint-show",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "page": "alerts",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "page": "operations",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "overflow": false
+    },
+    {
+      "width": 375,
+      "page": "dashboard",
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "overflow": false
+    },
+    {
+      "width": 375,
+      "page": "endpoints",
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "overflow": false
+    },
+    {
+      "width": 375,
+      "page": "endpoint-show",
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "overflow": false
+    },
+    {
+      "width": 375,
+      "page": "alerts",
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "overflow": false
+    },
+    {
+      "width": 375,
+      "page": "operations",
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "page": "dashboard",
+      "innerWidth": 768,
+      "scrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "page": "endpoints",
+      "innerWidth": 768,
+      "scrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "page": "endpoint-show",
+      "innerWidth": 768,
+      "scrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "page": "alerts",
+      "innerWidth": 768,
+      "scrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "page": "operations",
+      "innerWidth": 768,
+      "scrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "page": "dashboard",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "page": "endpoints",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "page": "endpoint-show",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "page": "alerts",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "page": "operations",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "overflow": false
+    }
+  ],
+  "keyboard": {
+    "login_tab_order": [
+      {
+        "tag": "input",
+        "type": "password",
+        "name": "password",
+        "text": "",
+        "outlineStyle": "none",
+        "outlineWidth": "2px",
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.510931 -0.0854972 -0.00957102 / 0.3) 0px 0px 0px 2px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+        "focusVisible": true
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": null,
+        "text": "",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "boxShadow": "none",
+        "focusVisible": true
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": null,
+        "text": "Forgot your password?",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "boxShadow": "none",
+        "focusVisible": true
+      },
+      {
+        "tag": "ui-checkbox",
+        "type": null,
+        "name": "remember",
+        "text": "",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "boxShadow": "none",
+        "focusVisible": true
+      },
+      {
+        "tag": "button",
+        "type": "submit",
+        "name": null,
+        "text": "Log in",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.999994 0.0000455678 0.0000200868 / 0.2) 0px 1px 0px 0px inset",
+        "focusVisible": true
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": null,
+        "text": "Sign up",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "boxShadow": "none",
+        "focusVisible": true
+      },
+      {
+        "tag": "body",
+        "type": null,
+        "name": null,
+        "text": "CertWatch\nTLS CERTIFICATE MONITOR\nLog in",
+        "outlineStyle": "none",
+        "outlineWidth": "3px",
+        "boxShadow": "none",
+        "focusVisible": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": null,
+        "text": "",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "boxShadow": "none",
+        "focusVisible": true
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": null,
+        "text": "CertWatch\nTLS CERTIFICATE MONITOR",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "boxShadow": "none",
+        "focusVisible": true
+      }
+    ]
+  },
+  "errors": [],
+  "second_user_owner_endpoint_status": 404,
+  "finished_at": "2026-12-22T21:20:12.219Z"
+}

@@ -1,0 +1,251 @@
+@import 'tailwindcss';
+@import '../../vendor/livewire/flux/dist/flux.css';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../vendor/livewire/flux/stubs/**/*.blade.php';
+
+/*
+ * PRECISION OBSERVATORY — CertWatch's design system.
+ *
+ * A dark-first, instrument-panel interface: deep ink canvas with a faint
+ * measurement grid, layered slate-teal surfaces, hairline borders, and one
+ * electric-mint accent. Status colours are semantic only: mint/green for
+ * verified and healthy, amber for warning or stale, coral for failure, and
+ * neutral slate for unknown, paused or pending data.
+ *
+ * Tailwind's default `dark:` variant follows the operating system. CertWatch
+ * pins itself to the dark theme via the `.dark` class on <html>, so every
+ * Flux primitive and `dark:` utility resolves to the same dark palette
+ * regardless of the OS setting.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    /* System font stack: no external font requests. */
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+
+    /* Canvas and layered surfaces. */
+    --color-canvas: #050c0f;
+    --color-void: #03080a;
+    --color-rail: #071115;
+    --color-surface: #0b171c;
+    --color-raised: #102228;
+    --color-subtle: #0e1e24;
+    --color-line: #172c32;
+    --color-line-strong: #29454c;
+
+    /* Type. */
+    --color-ink: #e9f5f3;
+    --color-ink-soft: #b8cbc9;
+    --color-ink-muted: #7e9698;
+
+    /* Electric-mint / teal accent. */
+    --color-brand: #2dd4bf;
+    --color-brand-strong: #5eead4;
+    --color-brand-deep: #14b8a6;
+    --color-brand-soft: #0a2b2a;
+    --color-brand-line: #1c5551;
+
+    /* Semantic status tones. */
+    --color-ok: #34d399;
+    --color-ok-soft: #082a22;
+    --color-ok-line: #1b5e4c;
+    --color-warn: #fbbf24;
+    --color-warn-soft: #2a200c;
+    --color-warn-line: #644a17;
+    --color-danger: #fb7185;
+    --color-danger-strong: #fecdd3;
+    --color-danger-soft: #2c1016;
+    --color-danger-line: #6b2331;
+    --color-danger-solid: #c81e4a;
+    --color-danger-solid-hover: #e11d48;
+
+    /* Flux free components pick up the mint accent. */
+    --color-accent: var(--color-brand);
+    --color-accent-content: var(--color-brand-strong);
+    --color-accent-foreground: #03211e;
+
+    --shadow-card: inset 0 1px 0 0 rgb(255 255 255 / 0.035), 0 24px 48px -28px rgb(0 0 0 / 0.8);
+    --shadow-float: 0 32px 80px -24px rgb(0 0 0 / 0.9), 0 0 0 1px rgb(148 196 190 / 0.06);
+}
+
+@layer base {
+    html {
+        color-scheme: dark;
+        scrollbar-color: var(--color-line-strong) transparent;
+    }
+
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-line);
+    }
+
+    body {
+        background-color: var(--color-canvas);
+        background-image:
+            radial-gradient(1100px 520px at 82% -12%, rgb(45 212 191 / 0.09), transparent 62%),
+            linear-gradient(to right, rgb(148 196 190 / 0.032) 1px, transparent 1px),
+            linear-gradient(to bottom, rgb(148 196 190 / 0.032) 1px, transparent 1px);
+        background-size: auto, 48px 48px, 48px 48px;
+        background-attachment: fixed;
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+    }
+
+    ::selection {
+        background-color: rgb(45 212 191 / 0.3);
+        color: #f0fffc;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-brand);
+        outline-offset: 2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer components {
+    .cw-card {
+        position: relative;
+        border-radius: 0.9rem;
+        border: 1px solid var(--color-line);
+        background: linear-gradient(180deg, rgb(16 34 40 / 0.94) 0%, rgb(9 22 27 / 0.97) 100%);
+        box-shadow: var(--shadow-card);
+    }
+
+    .cw-inset {
+        border-radius: 0.65rem;
+        border: 1px solid var(--color-line);
+        background-color: rgb(3 8 10 / 0.5);
+    }
+
+    .cw-glow-top {
+        background: radial-gradient(440px 190px at 50% 0%, rgb(45 212 191 / 0.14), transparent 70%);
+    }
+
+    .cw-rail {
+        background: linear-gradient(180deg, #081319 0%, #050c10 100%);
+    }
+
+    .cw-input {
+        @apply block w-full rounded-lg border border-line-strong/80 bg-void/70 px-3 py-2 text-sm text-ink shadow-[inset_0_1px_2px_rgb(0_0_0/0.35)] transition-[border-color,box-shadow,background-color] duration-150 placeholder:text-ink-muted/60 hover:border-line-strong focus:border-brand focus:bg-void focus:outline-none focus:ring-[3px] focus:ring-brand/20 disabled:cursor-not-allowed disabled:border-line disabled:bg-subtle disabled:text-ink-muted disabled:shadow-none;
+    }
+
+    .cw-input[aria-invalid='true'] {
+        @apply border-danger focus:border-danger focus:ring-danger/20;
+    }
+
+    .cw-label {
+        @apply mb-1.5 block font-mono text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-soft;
+    }
+
+    .cw-hint {
+        @apply mt-1.5 text-xs leading-5 text-ink-muted;
+    }
+
+    .cw-error {
+        @apply mt-1.5 text-xs font-medium leading-5 text-danger-strong;
+    }
+
+    .cw-link {
+        @apply rounded-sm font-semibold text-brand-strong underline decoration-brand-line decoration-[1.5px] underline-offset-[3px] transition-colors hover:text-ink hover:decoration-brand;
+    }
+
+    .cw-table-th {
+        @apply px-4 py-3 text-left font-mono text-[0.66rem] font-semibold uppercase tracking-[0.12em] text-ink-muted;
+    }
+
+    .cw-table-td {
+        @apply px-4 py-3.5 align-middle text-sm text-ink-soft;
+    }
+
+    .cw-mono {
+        @apply font-mono text-[0.78rem] tracking-[-0.01em];
+    }
+
+    .cw-eyebrow {
+        @apply inline-flex items-center gap-2.5 font-mono text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-brand-strong;
+    }
+
+    .cw-eyebrow::before {
+        content: '';
+        width: 1.4rem;
+        height: 1px;
+        background: linear-gradient(90deg, var(--color-brand), transparent);
+    }
+
+    .cw-kicker {
+        @apply font-mono text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-ink-muted;
+    }
+}
+
+/* Keep Flux's own accent variables aligned with the mint accent inside `.dark`. */
+html.dark {
+    --color-accent: var(--color-brand);
+    --color-accent-content: var(--color-brand-strong);
+    --color-accent-foreground: #03211e;
+}
+
+/* Flux primitives that remain (modals, toasts, OTP input) follow the observatory palette. */
+[data-flux-modal] dialog {
+    background: linear-gradient(180deg, #0f2026 0%, #0a161a 100%);
+    color: var(--color-ink);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 1rem;
+    box-shadow: 0 32px 80px -24px rgb(0 0 0 / 0.9), 0 0 0 1px rgb(45 212 191 / 0.06), inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+[data-flux-modal] dialog h2,
+[data-flux-modal] dialog h3 {
+    color: var(--color-ink);
+}
+
+[data-flux-modal] dialog::backdrop {
+    background-color: rgb(2 6 8 / 0.74);
+    backdrop-filter: blur(4px);
+}
+
+[data-flux-button][data-flux-button-square] svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+[data-flux-field]:not(ui-radio, ui-checkbox) {
+    @apply grid gap-2;
+}
+
+[data-flux-label] {
+    @apply !mb-0 !leading-tight;
+}
+
+input:focus[data-flux-control],
+textarea:focus[data-flux-control],
+select:focus[data-flux-control] {
+    @apply outline-hidden ring-2 ring-brand/30;
+}
+
+[data-flux-otp-input] {
+    font-family: var(--font-mono);
+}
