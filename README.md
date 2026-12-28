@@ -12,8 +12,10 @@ entry and queue worker.
 > **Status (2026-12-28):** implementation complete; the test suite, lint, static analysis,
 > dependency audits and the production asset build were re-run on PostgreSQL 16 + Redis 7.2
 > (Memurai) + Mailpit on a local Windows machine, and the GitHub Actions workflow passed on GitHub
-> on PHP 8.4 and 8.5 across the `main` commits (`7abf005` and later documentation/lockfile
-> commits; see [Actions](https://github.com/hamzameziani/certwatch/actions)).
+> on PHP 8.4 and 8.5 for `main` commits `7abf005`, `a41f516` (run
+> [52332718557](https://github.com/hamzameziani/certwatch/actions/runs/52332718557)) and the
+> documentation-only commits that follow (see
+> [Actions](https://github.com/hamzameziani/certwatch/actions)).
 > Docker Compose is still authored but has not been executed. See
 > [Verification status](#verification-status) and [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
@@ -85,7 +87,7 @@ was not regenerated after the 2026-12-27 dark-first UI redesign and logo-mark re
 | Migrations from empty DB → rollback → reapply | **passed** | 13 migrations on PostgreSQL 16 |
 | Headless-Chromium browser journey (register → verify via Mailpit → add endpoint → check now → alert e-mail → preferences → second-user isolation → delete; 320/375/768/1280 px) | **passed**, 25 screenshots (2026-12-22) | One-off evidence in [docs/evidence/e2e](docs/evidence/e2e/README.md); captures the earlier light UI and was not regenerated after the 2026-12-27 redesign. Uses public `example.com:443` for the TLS step and is not part of CI |
 | Docker Compose stack (`compose.yaml`, `docker/Dockerfile`) | **not executed** | Docker is unavailable in the build environment; files are authored for parity only (YAML syntax checked) |
-| GitHub Actions workflow (`.github/workflows/tests.yml`) | **passed on GitHub** (2026-12-27/28, e.g. runs [52175349616](https://github.com/hamzameziani/certwatch/actions/runs/52175349616) and [52176488608](https://github.com/hamzameziani/certwatch/actions/runs/52176488608)) | Both matrix legs passed — PHP 8.4 and PHP 8.5 — with `postgres:16` + `redis:7` services, Composer/asset setup, both audits, Pint, PHPStan, the test suite and the production build |
+| GitHub Actions workflow (`.github/workflows/tests.yml`) | **passed on GitHub** (2026-12-27/28: runs [52175349616](https://github.com/hamzameziani/certwatch/actions/runs/52175349616), [52176488608](https://github.com/hamzameziani/certwatch/actions/runs/52176488608) on `7abf005`, and [52332718557](https://github.com/hamzameziani/certwatch/actions/runs/52332718557) on `a41f516`) | Both matrix legs passed — PHP 8.4 and PHP 8.5 — with `postgres:16` + `redis:7` services, Composer/asset setup, both audits, Pint, PHPStan, the test suite and the production build |
 | Local test-CA TLS fixture server (valid / expired / hostname-mismatch) | **not built** | TLS outcomes are tested with an injected fake handshaker + locally generated certificates; real OpenSSL handshakes were exercised only by the one-off browser journey against `example.com:443` |
 
 ## Requirements
