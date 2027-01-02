@@ -31,7 +31,7 @@ supervisord, container restart policy, or an external heartbeat). See [RUNBOOK.m
   required for queue worker `--timeout` enforcement and graceful `queue:restart`; the Docker image
   installs it.
 - **Composer 2** and **Node.js 22+ / npm** on the build host (assets are pre-built in Docker).
-- **PostgreSQL 16+** (13 migrations; UTC session timezone is set in `config/database.php`).
+- **PostgreSQL 16+** (14 migrations; UTC session timezone is set in `config/database.php`).
 - **Redis 7+** or compatible (Memurai 4.1.2 / Redis API 7.2.5 was used locally). CertWatch uses
   `predis/predis`, so the `phpredis` extension is not required. Redis must not be publicly reachable.
 - **SMTP server** for production alerts. Mailpit is for local capture only.

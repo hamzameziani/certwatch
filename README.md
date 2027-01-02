@@ -12,11 +12,14 @@ entry and queue worker.
 > **Status (2027-01-02):** implementation complete; the test suite, lint, static analysis and the
 > production asset build were re-run on PostgreSQL 16 + Redis 7.2 (Memurai) on a local Windows
 > machine after adding inventory tags/notes, bulk actions, CSV export, certificate-change tracking
-> and dashboard analytics. The GitHub Actions workflow last passed on GitHub on PHP 8.4 and 8.5 for
-> `main` commits `7abf005`, `a41f516` (run
-> [52332718557](https://github.com/hamzameziani/certwatch/actions/runs/52332718557)) and the
-> documentation-only commits that follow (see
-> [Actions](https://github.com/hamzameziani/certwatch/actions)).
+> and dashboard analytics. The dependency lockfiles were then refreshed on 2027-01-02 after new
+> advisories (`livewire/livewire` 4.4.14, `predis/predis` 3.9.0, `spomky-labs/cbor-php` 3.5.2,
+> `vite-plus` 1.12.0) and all local gates were re-run. The GitHub Actions workflow last passed on
+> GitHub on PHP 8.4 and 8.5 for `main` commits `7abf005` and `a41f516` (run
+> [52332718557](https://github.com/hamzameziani/certwatch/actions/runs/52332718557)) and
+> `5b40a7c` (run
+> [52333744243](https://github.com/hamzameziani/certwatch/actions/runs/52333744243)); see
+> [Actions](https://github.com/hamzameziani/certwatch/actions).
 > Docker Compose is still authored but has not been executed. See
 > [Verification status](#verification-status) and [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
@@ -96,9 +99,9 @@ was not regenerated after the 2026-12-27 dark-first UI redesign and logo-mark re
 | `vendor/bin/pint --test` | **passed** | |
 | `vendor/bin/phpstan analyse --memory-limit=1G` (Larastan) | **0 errors** | |
 | `composer validate --strict --no-check-publish` | **valid** | |
-| `composer audit` | **no advisories** | Lockfile refreshed 2026-12-27 (`nesbot/carbon` 3.17.0, `spomky-labs/pki-framework` 1.7.0) and 2026-12-28 (`league/commonmark` 2.12.0, `egulias/email-validator` 4.0.7, `nette/utils` v4.1.7) |
-| `npm audit --omit=dev` | **0 vulnerabilities** | Re-run 2026-12-27 |
-| `npm run build` | **passed** | Vite+ production build; CSS 445.79 kB (45.72 kB gzip), passkeys JS 12.07 kB (3.90 kB gzip) |
+| `composer audit` | **no advisories** | Lockfile refreshed 2027-01-02 for new advisories (`livewire/livewire` 4.4.14, `predis/predis` 3.9.0, `spomky-labs/cbor-php` 3.5.2, `livewire/flux` 2.22.0); earlier refreshes 2026-12-27/28 |
+| `npm audit --omit=dev` | **0 vulnerabilities** | Re-run 2027-01-02 after refreshing `vite-plus` 1.12.0 and Vite core 8.4.5000 for a new advisory |
+| `npm run build` | **passed** | Vite+ production build; CSS 445.79 kB (45.72 kB gzip), passkeys JS 12.05 kB (3.90 kB gzip) |
 | Migrations from empty DB → rollback → reapply | **passed** | 14 migrations on PostgreSQL 16 (including the 2026-01-02 inventory and certificate-change migration) |
 | Headless-Chromium browser journey (register → verify via Mailpit → add endpoint → check now → alert e-mail → preferences → second-user isolation → delete; 320/375/768/1280 px) | **passed**, 25 screenshots (2026-12-22) | One-off evidence in [docs/evidence/e2e](docs/evidence/e2e/README.md); captures the earlier light UI and was not regenerated after the 2026-12-27 redesign. Uses public `example.com:443` for the TLS step and is not part of CI |
 | Docker Compose stack (`compose.yaml`, `docker/Dockerfile`) | **not executed** | Docker is unavailable in the build environment; files are authored for parity only (YAML syntax checked) |
