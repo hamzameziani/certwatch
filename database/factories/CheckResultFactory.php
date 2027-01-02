@@ -49,6 +49,8 @@ class CheckResultFactory extends Factory
             'error_category' => null,
             'safe_error_message' => null,
             'leaf_fingerprint_sha256' => hash('sha256', 'leaf-'.fake()->unique()->uuid()),
+            'previous_leaf_fingerprint_sha256' => null,
+            'certificate_changed' => false,
             'subject' => 'CN=example.com',
             'issuer' => 'CN=Test CA',
             'serial' => strtoupper(bin2hex(random_bytes(8))),

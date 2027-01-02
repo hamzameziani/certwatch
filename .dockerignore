@@ -7,6 +7,9 @@
 .github
 vendor
 node_modules
+_services
+certwatch.cmd
+certwatch.sh
 public/build
 public/hot
 public/storage

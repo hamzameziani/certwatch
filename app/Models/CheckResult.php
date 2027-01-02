@@ -27,6 +27,8 @@ use LogicException;
  * @property string|null $error_category
  * @property string|null $safe_error_message
  * @property string|null $leaf_fingerprint_sha256
+ * @property string|null $previous_leaf_fingerprint_sha256
+ * @property bool $certificate_changed
  * @property string|null $subject
  * @property string|null $issuer
  * @property string|null $serial
@@ -55,6 +57,8 @@ class CheckResult extends Model
         'error_category',
         'safe_error_message',
         'leaf_fingerprint_sha256',
+        'previous_leaf_fingerprint_sha256',
+        'certificate_changed',
         'subject',
         'issuer',
         'serial',
@@ -78,6 +82,7 @@ class CheckResult extends Model
             'observation_outcome' => ObservationOutcome::class,
             'san_dns_names' => 'array',
             'chain_details' => 'array',
+            'certificate_changed' => 'boolean',
         ];
     }
 
@@ -115,6 +120,24 @@ class CheckResult extends Model
     public function isVerified(): bool
     {
         return $this->verification_outcome === VerificationOutcome::Verified;
+    }
+
+    public function shortFingerprint(): ?string
+    {
+        if (! is_string($this->leaf_fingerprint_sha256) || $this->leaf_fingerprint_sha256 === '') {
+            return null;
+        }
+
+        return substr($this->leaf_fingerprint_sha256, 0, 12);
+    }
+
+    public function shortPreviousFingerprint(): ?string
+    {
+        if (! is_string($this->previous_leaf_fingerprint_sha256) || $this->previous_leaf_fingerprint_sha256 === '') {
+            return null;
+        }
+
+        return substr($this->previous_leaf_fingerprint_sha256, 0, 12);
     }
 
     public function hasCoherentDates(): bool

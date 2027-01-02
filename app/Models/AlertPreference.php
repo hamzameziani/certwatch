@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property array<int, int> $expiry_threshold_days
  * @property bool $incident_alerts_enabled
  * @property bool $recovery_alerts_enabled
+ * @property bool $certificate_change_alerts_enabled
  */
 class AlertPreference extends Model
 {
@@ -24,6 +25,7 @@ class AlertPreference extends Model
         'expiry_threshold_days',
         'incident_alerts_enabled',
         'recovery_alerts_enabled',
+        'certificate_change_alerts_enabled',
     ];
 
     protected function casts(): array
@@ -32,6 +34,7 @@ class AlertPreference extends Model
             'expiry_threshold_days' => 'array',
             'incident_alerts_enabled' => 'boolean',
             'recovery_alerts_enabled' => 'boolean',
+            'certificate_change_alerts_enabled' => 'boolean',
         ];
     }
 
@@ -44,6 +47,7 @@ class AlertPreference extends Model
             'expiry_threshold_days' => config('certwatch.default_thresholds', [30, 14, 7, 1]),
             'incident_alerts_enabled' => true,
             'recovery_alerts_enabled' => true,
+            'certificate_change_alerts_enabled' => true,
         ];
     }
 

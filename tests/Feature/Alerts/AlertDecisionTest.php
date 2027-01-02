@@ -248,15 +248,29 @@ class AlertDecisionTest extends TestCase
         // Certificate renewed (new fingerprint) and again inside 14 days: the new certificate gets its own alert.
         $this->runCheck($endpoint, $this->verifiedOutcome(10 * 86400, 'cert-b'));
 
-        $deliveries = AlertDelivery::query()->where('endpoint_id', $endpoint->id)->orderBy('id')->get();
+        $deliveries = AlertDelivery::query()
+            ->where('endpoint_id', $endpoint->id)
+            ->where('notification_type', NotificationType::Threshold)
+            ->orderBy('id')
+            ->get();
         $this->assertCount(2, $deliveries);
         $this->assertSame(hash('sha256', 'cert-a'), $deliveries[0]->fingerprint);
         $this->assertSame(hash('sha256', 'cert-b'), $deliveries[1]->fingerprint);
         $this->assertSame(14, $deliveries[1]->threshold_days);
 
-        // Going back to the old certificate does not repeat thresholds already recorded for it.
+        // The fingerprint change itself also records one certificate-change alert.
+        $changes = AlertDelivery::query()
+            ->where('endpoint_id', $endpoint->id)
+            ->where('notification_type', NotificationType::CertificateChange)
+            ->get();
+        $this->assertCount(1, $changes);
+        $this->assertSame(hash('sha256', 'cert-b'), $changes[0]->fingerprint);
+
+        // Going back to the old certificate does not repeat thresholds already recorded for it,
+        // but it is a new observed certificate change compared with the previous result.
         $this->runCheck($endpoint, $this->verifiedOutcome(10 * 86400, 'cert-a'));
-        $this->assertSame(2, AlertDelivery::query()->where('endpoint_id', $endpoint->id)->count());
+        $this->assertSame(2, AlertDelivery::query()->where('endpoint_id', $endpoint->id)->where('notification_type', NotificationType::Threshold)->count());
+        $this->assertSame(2, AlertDelivery::query()->where('endpoint_id', $endpoint->id)->where('notification_type', NotificationType::CertificateChange)->count());
     }
 
     public function test_unverified_or_expired_results_never_trigger_threshold_alerts(): void

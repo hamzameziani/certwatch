@@ -67,6 +67,27 @@ class AlertDecisionService
             }
         }
 
+        if (
+            $result->certificate_changed
+            && $prefs->certificate_change_alerts_enabled
+            && ! in_array($report->status, [EndpointStatus::Paused, EndpointStatus::Pending], true)
+            && is_string($result->leaf_fingerprint_sha256)
+            && $result->leaf_fingerprint_sha256 !== ''
+        ) {
+            $deliveryId = $this->createIntent(
+                endpoint: $endpoint,
+                result: $result,
+                type: NotificationType::CertificateChange,
+                now: $now,
+                deduplicationKey: sprintf('certificate-change:%d:%d', $endpoint->id, $result->id),
+                fingerprint: $result->leaf_fingerprint_sha256,
+            );
+
+            if ($deliveryId !== null) {
+                $created[] = $deliveryId;
+            }
+        }
+
         return $created;
     }
 

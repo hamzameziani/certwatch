@@ -36,6 +36,7 @@ class AlertNotification extends Mailable
             NotificationType::Threshold => sprintf('[CertWatch] %s expires within %d day%s', $name, (int) $delivery->threshold_days, (int) $delivery->threshold_days === 1 ? '' : 's'),
             NotificationType::Incident => sprintf('[CertWatch] Incident opened for %s', $name),
             NotificationType::Recovery => sprintf('[CertWatch] Recovered: %s', $name),
+            NotificationType::CertificateChange => sprintf('[CertWatch] Certificate changed for %s', $name),
         };
 
         return new Envelope(subject: $subject);
@@ -81,6 +82,7 @@ class AlertNotification extends Mailable
             ),
             NotificationType::Incident => 'Certificate incident opened',
             NotificationType::Recovery => 'Certificate monitoring recovered',
+            NotificationType::CertificateChange => 'Certificate presented by the endpoint changed',
         };
 
         $reason = match ($delivery->notification_type) {
@@ -97,6 +99,14 @@ class AlertNotification extends Mailable
             NotificationType::Recovery => sprintf(
                 'A later completed check reported the verified status "%s", closing the open incident.',
                 $status?->label() ?? 'Healthy',
+            ),
+            NotificationType::CertificateChange => sprintf(
+                'A completed check observed a different leaf certificate than the previously recorded fingerprint. %s This may be a planned renewal or an unexpected replacement; review the endpoint if you did not expect it.',
+                $result?->certificate_changed ? sprintf(
+                    'New validity: %s to %s.',
+                    $formatUtc($result->valid_from) ?? 'unknown',
+                    $formatUtc($result->valid_until) ?? 'unknown',
+                ) : '',
             ),
         };
 
@@ -117,6 +127,7 @@ class AlertNotification extends Mailable
             'validUntil' => $formatUtc($result?->valid_until),
             'observedAt' => $formatUtc($result?->observed_at),
             'fingerprint' => $result?->leaf_fingerprint_sha256,
+            'previousFingerprint' => $result?->previous_leaf_fingerprint_sha256,
             'issuer' => $result?->issuer,
             'subject' => $result?->subject,
             'endpointUrl' => $endpoint !== null ? route('endpoints.show', $endpoint) : null,

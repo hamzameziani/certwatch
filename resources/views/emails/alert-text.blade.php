@@ -24,6 +24,9 @@ Subject: {{ $subject }}
 @if ($fingerprint)
 SHA-256 fingerprint: {{ $fingerprint }}
 @endif
+@if ($previousFingerprint)
+Previous fingerprint: {{ $previousFingerprint }}
+@endif
 
 @if ($endpointUrl)
 View endpoint details: {{ $endpointUrl }}

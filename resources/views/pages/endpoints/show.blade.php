@@ -64,6 +64,13 @@ new #[Title('Endpoint details')] class extends Component
             ->paginate(10)
             ->withQueryString();
 
+        $changes = $endpoint->results()
+            ->where('certificate_changed', true)
+            ->orderByDesc('observed_at')
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get();
+
         return [
             'endpoint' => $endpoint,
             'latest' => $endpoint->latestCheck,
@@ -73,6 +80,7 @@ new #[Title('Endpoint details')] class extends Component
             'activeRun' => $activeRun,
             'lastRun' => $lastRun,
             'history' => $history,
+            'changes' => $changes,
         ];
     }
 };
@@ -123,6 +131,29 @@ new #[Title('Endpoint details')] class extends Component
         <x-ui.status-badge :status="$report->status" :stale="$report->stale" />
         <span class="text-xs text-ink-muted">Checked every {{ $endpoint->check_interval_minutes }} minutes · times in UTC</span>
     </div>
+
+    @if (count($endpoint->normalizedTags()) > 0 || $endpoint->notes)
+        <x-ui.card class="mb-5">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div class="min-w-0 flex-1">
+                    @if ($endpoint->notes)
+                        <h2 class="cw-kicker">Notes</h2>
+                        <p class="mt-2 whitespace-pre-line text-sm leading-6 text-ink-soft">{{ $endpoint->notes }}</p>
+                    @endif
+                </div>
+                @if (count($endpoint->normalizedTags()) > 0)
+                    <div class="shrink-0">
+                        <h2 class="cw-kicker">Tags</h2>
+                        <div class="mt-2 flex flex-wrap gap-1.5 sm:justify-end">
+                            @foreach ($endpoint->normalizedTags() as $endpointTag)
+                                <a href="{{ route('endpoints.index', ['tag' => $endpointTag]) }}" wire:navigate class="rounded-full border border-line bg-subtle/70 px-2 py-0.5 font-mono text-[0.68rem] text-ink-soft transition-colors hover:border-brand-line hover:text-ink">{{ $endpointTag }}</a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+            </div>
+        </x-ui.card>
+    @endif
 
     <div aria-live="polite" class="space-y-3">
         @if (session('status'))
@@ -229,6 +260,15 @@ new #[Title('Endpoint details')] class extends Component
                 @endif
             @else
                 <div class="mt-4 space-y-4">
+                    @if ($latest->certificate_changed)
+                        <div class="rounded-md border border-brand-line/70 bg-brand-soft/60 px-3.5 py-3 text-xs leading-5">
+                            <p class="font-semibold text-brand-strong">Leaf certificate changed</p>
+                            <p class="mt-1 text-ink-soft">This check observed a different leaf certificate than the previous one recorded for this endpoint. It may be a planned renewal or an unexpected replacement.</p>
+                            <p class="cw-mono mt-1.5 break-all text-[0.68rem] text-ink-muted">
+                                {{ $latest->shortPreviousFingerprint() ?? 'unknown' }}&hellip; &rarr; {{ $latest->shortFingerprint() ?? 'unknown' }}&hellip;
+                            </p>
+                        </div>
+                    @endif
                     <div>
                         <div class="flex items-center justify-between gap-2">
                             <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-muted">Network</h3>
@@ -288,7 +328,18 @@ new #[Title('Endpoint details')] class extends Component
                         <div><dt class="text-xs text-ink-muted">Subject</dt><dd class="break-words text-ink">{{ $latest->subject ?? 'Unknown' }}</dd></div>
                         <div><dt class="text-xs text-ink-muted">Issuer</dt><dd class="break-words text-ink">{{ $latest->issuer ?? 'Unknown' }}</dd></div>
                         <div><dt class="text-xs text-ink-muted">Serial</dt><dd class="cw-mono break-all text-xs text-ink">{{ $latest->serial ?? 'Unknown' }}</dd></div>
-                        <div><dt class="text-xs text-ink-muted">SHA-256 fingerprint</dt><dd class="cw-mono break-all text-xs text-ink">{{ $latest->leaf_fingerprint_sha256 }}</dd></div>
+                        <div>
+                            <dt class="text-xs text-ink-muted">SHA-256 fingerprint</dt>
+                            <dd class="cw-mono break-all text-xs text-ink">
+                                {{ $latest->leaf_fingerprint_sha256 }}
+                                @if ($latest->certificate_changed)
+                                    <span class="ml-1 inline-flex items-center rounded-full border border-brand-line bg-brand-soft px-1.5 py-0.5 align-middle font-sans text-[0.625rem] font-semibold text-brand-strong">Changed</span>
+                                @endif
+                            </dd>
+                        </div>
+                        @if ($latest->certificate_changed && $latest->previous_leaf_fingerprint_sha256)
+                            <div><dt class="text-xs text-ink-muted">Previous SHA-256 fingerprint</dt><dd class="cw-mono break-all text-xs text-ink-muted">{{ $latest->previous_leaf_fingerprint_sha256 }}</dd></div>
+                        @endif
                     </dl>
                 @else
                     <p class="mt-2 text-sm leading-6 text-ink-muted">Unknown — no coherent leaf certificate metadata was captured for the latest check.</p>
@@ -311,6 +362,37 @@ new #[Title('Endpoint details')] class extends Component
             </div>
         </div>
     </x-ui.card>
+
+    @if ($changes->isNotEmpty())
+        <section class="mt-6" aria-labelledby="certificate-changes-heading">
+            <x-ui.card padding="p-0">
+                <div class="border-b border-line px-5 py-4">
+                    <h2 id="certificate-changes-heading" class="text-sm font-semibold text-ink">Certificate changes</h2>
+                    <p class="mt-0.5 text-xs text-ink-muted">Completed checks that captured a leaf fingerprint different from the previous recorded fingerprint. The five most recent changes are shown.</p>
+                </div>
+                <ul role="list" class="divide-y divide-line">
+                    @foreach ($changes as $change)
+                        <li class="px-5 py-3.5">
+                            <div class="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
+                                <div class="flex flex-wrap items-center gap-1.5 font-mono text-[0.7rem]">
+                                    <span class="rounded border border-line bg-subtle/70 px-1.5 py-0.5 text-ink-muted" title="{{ $change->previous_leaf_fingerprint_sha256 }}">{{ $change->shortPreviousFingerprint() ?? 'unknown' }}&hellip;</span>
+                                    <x-ui.icon name="arrow-right" class="h-3 w-3 shrink-0 text-brand" />
+                                    <span class="rounded border border-brand-line/70 bg-brand-soft/70 px-1.5 py-0.5 text-brand-strong" title="{{ $change->leaf_fingerprint_sha256 }}">{{ $change->shortFingerprint() ?? 'unknown' }}&hellip;</span>
+                                </div>
+                                <span class="shrink-0 text-xs text-ink-muted"><x-ui.time :value="$change->observed_at" /></span>
+                            </div>
+                            <p class="mt-1.5 text-xs leading-5 text-ink-muted">
+                                New validity: <x-ui.time :value="$change->valid_from" format="Y-m-d" /> to <x-ui.time :value="$change->valid_until" format="Y-m-d" />
+                                @if ($change->issuer)
+                                    &middot; Issuer {{ $change->issuer }}
+                                @endif
+                            </p>
+                        </li>
+                    @endforeach
+                </ul>
+            </x-ui.card>
+        </section>
+    @endif
 
     <section class="mt-6" aria-labelledby="history-heading">
         <x-ui.card padding="p-0">
@@ -339,6 +421,7 @@ new #[Title('Endpoint details')] class extends Component
                                 <th scope="col" class="cw-table-th">Network</th>
                                 <th scope="col" class="cw-table-th">Observation</th>
                                 <th scope="col" class="cw-table-th">Verification</th>
+                                <th scope="col" class="cw-table-th">Certificate</th>
                                 <th scope="col" class="cw-table-th">Certificate valid until</th>
                                 <th scope="col" class="cw-table-th">Details</th>
                             </tr>
@@ -350,6 +433,16 @@ new #[Title('Endpoint details')] class extends Component
                                     <td class="cw-table-td text-xs">{{ $result->network_outcome->label() }}</td>
                                     <td class="cw-table-td text-xs">{{ $result->observation_outcome->label() }}</td>
                                     <td class="cw-table-td text-xs">{{ $result->verification_outcome->label() }}</td>
+                                    <td class="cw-table-td text-xs">
+                                        @if ($result->leaf_fingerprint_sha256)
+                                            <span class="cw-mono text-ink-soft" title="{{ $result->leaf_fingerprint_sha256 }}">{{ $result->shortFingerprint() }}&hellip;</span>
+                                            @if ($result->certificate_changed)
+                                                <span class="ml-1 inline-flex items-center rounded-full border border-brand-line bg-brand-soft px-1.5 py-0.5 text-[0.625rem] font-semibold text-brand-strong">Changed</span>
+                                            @endif
+                                        @else
+                                            <span class="text-ink-muted">None</span>
+                                        @endif
+                                    </td>
                                     <td class="cw-table-td text-xs"><x-ui.time :value="$result->valid_until" /></td>
                                     <td class="cw-table-td text-xs">
                                         @if ($result->error_category)
@@ -380,6 +473,19 @@ new #[Title('Endpoint details')] class extends Component
                                 <div><dt class="text-ink-muted">Observation</dt><dd class="text-ink-soft">{{ $result->observation_outcome->label() }}</dd></div>
                                 <div><dt class="text-ink-muted">Verification</dt><dd class="text-ink-soft">{{ $result->verification_outcome->label() }}</dd></div>
                                 <div><dt class="text-ink-muted">Valid until</dt><dd class="text-ink-soft"><x-ui.time :value="$result->valid_until" /></dd></div>
+                                <div class="col-span-2">
+                                    <dt class="text-ink-muted">Certificate</dt>
+                                    <dd class="text-ink-soft">
+                                        @if ($result->leaf_fingerprint_sha256)
+                                            <span class="cw-mono" title="{{ $result->leaf_fingerprint_sha256 }}">{{ $result->shortFingerprint() }}&hellip;</span>
+                                            @if ($result->certificate_changed)
+                                                <span class="ml-1 inline-flex items-center rounded-full border border-brand-line bg-brand-soft px-1.5 py-0.5 text-[0.625rem] font-semibold text-brand-strong">Changed</span>
+                                            @endif
+                                        @else
+                                            None
+                                        @endif
+                                    </dd>
+                                </div>
                             </dl>
                             @if ($result->error_category)
                                 <p class="cw-mono mt-2 text-xs text-ink-soft">{{ $result->error_category }}@if ($result->safe_error_message) — {{ $result->safe_error_message }}@endif</p>

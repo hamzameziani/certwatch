@@ -51,7 +51,7 @@ class EndpointListing
     }
 
     /**
-     * @param  array{search?: string|null, status?: string|null, sort?: string|null, direction?: string|null}  $filters
+     * @param  array{search?: string|null, status?: string|null, sort?: string|null, direction?: string|null, tag?: string|null}  $filters
      * @return LengthAwarePaginator<int, EndpointView>
      */
     public function paginate(User $user, array $filters = [], int $perPage = 12, ?CarbonImmutable $now = null, ?int $page = null): LengthAwarePaginator
@@ -72,6 +72,7 @@ class EndpointListing
                     'status' => $filters['status'] ?? null,
                     'sort' => $filters['sort'] ?? null,
                     'direction' => $filters['direction'] ?? null,
+                    'tag' => $filters['tag'] ?? null,
                 ], static fn ($v): bool => $v !== null && $v !== ''),
             ],
         );
@@ -79,13 +80,14 @@ class EndpointListing
 
     /**
      * @param  Collection<int, EndpointView>  $views
-     * @param  array{search?: string|null, status?: string|null, sort?: string|null, direction?: string|null}  $filters
+     * @param  array{search?: string|null, status?: string|null, sort?: string|null, direction?: string|null, tag?: string|null}  $filters
      * @return Collection<int, EndpointView>
      */
     public function filter(Collection $views, array $filters): Collection
     {
         $search = trim((string) ($filters['search'] ?? ''));
         $statusFilter = (string) ($filters['status'] ?? 'all');
+        $tagFilter = mb_strtolower(trim((string) ($filters['tag'] ?? '')));
         $sort = (string) ($filters['sort'] ?? 'status');
         $direction = strtolower((string) ($filters['direction'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
 
@@ -105,12 +107,19 @@ class EndpointListing
                 return Str::contains(mb_strtolower($view->name()), $needle)
                     || Str::contains(mb_strtolower($endpoint->hostname), $needle)
                     || Str::contains($endpoint->target(), $needle)
-                    || Str::contains((string) $endpoint->port, $needle);
+                    || Str::contains((string) $endpoint->port, $needle)
+                    || collect($endpoint->normalizedTags())->contains(
+                        static fn (string $tag): bool => Str::contains($tag, $needle)
+                    );
             });
         }
 
         if ($statusFilter !== 'all') {
             $views = $views->filter(fn (EndpointView $view): bool => $this->matchesFilter($view, $statusFilter));
+        }
+
+        if ($tagFilter !== '') {
+            $views = $views->filter(fn (EndpointView $view): bool => $view->endpoint->hasTag($tagFilter));
         }
 
         $sorted = match ($sort) {
@@ -210,6 +219,29 @@ class EndpointListing
             ->count();
 
         return $summary;
+    }
+
+    /**
+     * Tag inventory across the supplied views, sorted by frequency then name.
+     *
+     * @param  Collection<int, EndpointView>  $views
+     * @return array<string, int>
+     */
+    public function tagCounts(Collection $views): array
+    {
+        $counts = [];
+
+        foreach ($views as $view) {
+            foreach ($view->endpoint->normalizedTags() as $tag) {
+                $counts[$tag] = ($counts[$tag] ?? 0) + 1;
+            }
+        }
+
+        uksort($counts, static function (string $a, string $b) use ($counts): int {
+            return ($counts[$b] <=> $counts[$a]) ?: strnatcasecmp($a, $b);
+        });
+
+        return $counts;
     }
 
     private function matchesFilter(EndpointView $view, string $filter): bool

@@ -207,7 +207,10 @@ class CheckLifecycleService
                 return [null, []];
             }
 
-            $result = CheckResult::query()->create($outcome->toResultAttributes($run->id, $endpoint->id));
+            $result = CheckResult::query()->create(array_merge(
+                $outcome->toResultAttributes($run->id, $endpoint->id),
+                $this->certificateChangeAttributes($endpoint, $outcome),
+            ));
 
             $run->state = CheckRunState::Completed;
             $run->completed_at = $now;
@@ -265,7 +268,10 @@ class CheckLifecycleService
                 return [null, []];
             }
 
-            $result = CheckResult::query()->create($outcome->toResultAttributes($run->id, $endpoint->id));
+            $result = CheckResult::query()->create(array_merge(
+                $outcome->toResultAttributes($run->id, $endpoint->id),
+                $this->certificateChangeAttributes($endpoint, $outcome),
+            ));
 
             $run->state = CheckRunState::Completed;
             $run->completed_at = $now;
@@ -284,6 +290,46 @@ class CheckLifecycleService
         }
 
         return $final[0];
+    }
+
+    /**
+     * Compare the captured leaf fingerprint with the last previously observed
+     * leaf for this endpoint. Failed checks without a fingerprint never reset
+     * the comparison baseline.
+     *
+     * @return array{previous_leaf_fingerprint_sha256: string|null, certificate_changed: bool}
+     */
+    private function certificateChangeAttributes(Endpoint $endpoint, CheckOutcome $outcome): array
+    {
+        $fingerprint = $outcome->leafFingerprintSha256;
+
+        if (! is_string($fingerprint) || $fingerprint === '') {
+            return [
+                'previous_leaf_fingerprint_sha256' => null,
+                'certificate_changed' => false,
+            ];
+        }
+
+        $previous = CheckResult::query()
+            ->where('endpoint_id', $endpoint->id)
+            ->whereNotNull('leaf_fingerprint_sha256')
+            ->where('leaf_fingerprint_sha256', '!=', '')
+            ->where('observed_at', '<=', $outcome->observedAt)
+            ->orderByDesc('observed_at')
+            ->orderByDesc('id')
+            ->value('leaf_fingerprint_sha256');
+
+        if (! is_string($previous) || $previous === '' || hash_equals($previous, $fingerprint)) {
+            return [
+                'previous_leaf_fingerprint_sha256' => null,
+                'certificate_changed' => false,
+            ];
+        }
+
+        return [
+            'previous_leaf_fingerprint_sha256' => $previous,
+            'certificate_changed' => true,
+        ];
     }
 
     /**

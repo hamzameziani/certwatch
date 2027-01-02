@@ -25,6 +25,8 @@ class EndpointFactory extends Factory
             'next_check_at' => now(),
             'last_checked_at' => null,
             'latest_check_id' => null,
+            'tags' => [],
+            'notes' => null,
         ];
     }
 

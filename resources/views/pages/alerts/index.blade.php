@@ -21,6 +21,8 @@ new #[Title('Alerts')] class extends Component
 
     public bool $recovery_alerts_enabled = true;
 
+    public bool $certificate_change_alerts_enabled = true;
+
     #[Url(as: 'state', except: 'all')]
     public string $deliveryState = 'all';
 
@@ -46,6 +48,7 @@ new #[Title('Alerts')] class extends Component
         $this->thresholds = implode(', ', $thresholds);
         $this->incident_alerts_enabled = (bool) $prefs->incident_alerts_enabled;
         $this->recovery_alerts_enabled = (bool) $prefs->recovery_alerts_enabled;
+        $this->certificate_change_alerts_enabled = (bool) $prefs->certificate_change_alerts_enabled;
     }
 
     public function updatedDeliveryState(): void
@@ -123,6 +126,7 @@ new #[Title('Alerts')] class extends Component
         $prefs->expiry_threshold_days = $values;
         $prefs->incident_alerts_enabled = $this->incident_alerts_enabled;
         $prefs->recovery_alerts_enabled = $this->recovery_alerts_enabled;
+        $prefs->certificate_change_alerts_enabled = $this->certificate_change_alerts_enabled;
         $prefs->save();
 
         // Show the normalized, de-duplicated result back to the user.
@@ -187,7 +191,7 @@ new #[Title('Alerts')] class extends Component
             $query->where('state', $this->deliveryState);
         }
 
-        if (in_array($this->deliveryType, ['threshold', 'incident', 'recovery'], true)) {
+        if (in_array($this->deliveryType, ['threshold', 'incident', 'recovery', 'certificate_change'], true)) {
             $query->where('notification_type', $this->deliveryType);
         }
 
@@ -220,6 +224,7 @@ new #[Title('Alerts')] class extends Component
                 'threshold' => 'Expiry threshold',
                 'incident' => 'Incident opened',
                 'recovery' => 'Recovered',
+                'certificate_change' => 'Certificate changed',
             ],
             'openUnknownCount' => AlertDelivery::query()
                 ->where('user_id', $user->id)
@@ -289,6 +294,16 @@ new #[Title('Alerts')] class extends Component
                     />
                 </fieldset>
 
+                <fieldset class="space-y-3">
+                    <legend class="cw-label">Certificate change emails</legend>
+                    <x-ui.checkbox
+                        name="certificate_change_alerts_enabled"
+                        label="Email me when the leaf certificate is replaced"
+                        wire:model="certificate_change_alerts_enabled"
+                        hint="Sent when a completed check captures a leaf certificate with a different SHA-256 fingerprint than the previously recorded one. This typically means a renewal, but may indicate an unexpected replacement. Failed checks without a captured certificate never trigger it."
+                    />
+                </fieldset>
+
                 <div class="rounded-md border border-line bg-subtle/50 px-4 py-3 text-xs leading-5 text-ink-muted">
                     <p>
                         <span class="font-semibold text-ink-soft">Alerts are sent to your verified account email:</span>
@@ -324,6 +339,10 @@ new #[Title('Alerts')] class extends Component
                     <li class="flex gap-2.5">
                         <x-ui.icon name="check" class="mt-1 h-4 w-4 shrink-0 text-brand" />
                         <span><span class="font-medium text-ink">A renewed certificate starts over.</span> Threshold records are tied to the certificate fingerprint, so a renewed certificate is evaluated against your thresholds again.</span>
+                    </li>
+                    <li class="flex gap-2.5">
+                        <x-ui.icon name="check" class="mt-1 h-4 w-4 shrink-0 text-brand" />
+                        <span><span class="font-medium text-ink">Certificate changes are tracked by fingerprint.</span> When a check captures a different leaf fingerprint than the previous recorded one, the change is recorded in history and can send one email for that result. Failed checks that capture no certificate never reset the comparison.</span>
                     </li>
                 </ul>
             </x-ui.card>

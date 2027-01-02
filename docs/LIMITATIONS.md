@@ -65,14 +65,30 @@ critical certificates.
   spam filtering and downstream delivery failures are outside its visibility. Ambiguous SMTP outcomes
   become `unknown` and require manual resolution.
 
-### Target editing
+### Target editing and inventory
 
 - **Hostname and port are immutable after creation.** The blueprint allowed "prefer immutable target if
-  robust editing cannot be implemented"; editing only supports label, check interval and
-  enabled/paused state. To monitor a different host or port, delete the endpoint and add the new one.
-  The UI explains this on the edit page. Consequently there is no "target changed" migration of
-  history — deleting an endpoint cascades its runs, results, threshold state, incident state and
-  deliveries immediately and irreversibly.
+  robust editing cannot be implemented"; editing only supports label, check interval,
+  enabled/paused state, tags and notes. To monitor a different host or port, delete the endpoint and
+  add the new one. The UI explains this on the edit page. Consequently there is no "target changed"
+  migration of history — deleting an endpoint cascades its runs, results, threshold state, incident
+  state and deliveries immediately and irreversibly.
+- **Tags and notes are owner-only metadata.** Up to eight lowercase tags (24 characters each) and
+  free-text notes (up to 2,000 characters) can be stored per endpoint. Notes are shown only on that
+  endpoint's page to the owner and are intentionally omitted from alert e-mails. Tags and notes are
+  included in the owner-scoped CSV export; notes are plain text, not rendered Markdown or HTML.
+- **Bulk actions and CSV export are synchronous per request.** Bulk pause/resume/delete and CSV
+  export operate on the signed-in owner's endpoints only; bulk check still goes through the normal
+  rate-limited manual-check workflow, so a large selection can be partially rate-limited and the
+  result reports queued, already-active, rate-limited and skipped-paused counts separately. The CSV
+  export is a filtered snapshot of the endpoint list (latest result only), not full check history.
+- **Certificate-change detection is a fingerprint comparison.** A change is recorded when a check
+  captures a leaf certificate whose SHA-256 fingerprint differs from the most recent earlier result
+  with a captured fingerprint. It therefore reports rotations visible to this worker only, and a
+  rotation between two checks followed by a return to the original certificate shows up as two
+  changes. Failed checks without a captured certificate never reset the baseline. The first captured
+  certificate for an endpoint is never treated as a change, and historical results are backfilled
+  once by the migration using the same rule.
 
 ### Accounts and security
 
@@ -80,8 +96,10 @@ critical certificates.
   users can delete their own profile (which deletes their endpoints and history), and registration,
   login, e-mail verification, password reset, password confirmation, 2FA and passkeys are supported.
   If you need to block an abusive account, remove/deactivate it in the database or add a feature.
-- **No teams, roles or shared access.** Every endpoint and alert delivery belongs to exactly one user;
-  there is no admin role or shared dashboard. The first registered user has no special privileges.
+- **No teams, roles or shared access.** Every endpoint, tag, note and alert delivery belongs to
+  exactly one user; there is no admin role, shared dashboard or tag sharing across accounts. The
+  first registered user has no special privileges. CSV export and bulk actions enforce the same
+  owner scoping as the rest of the UI.
 - **`.env.example` ships `APP_DEBUG=true`.** It is intended for local development; production must set
   `APP_DEBUG=false` and `APP_ENV=production` (see the deployment checklist).
 - **`SESSION_ENCRYPT=false` by default.** Session cookies are signed/encrypted by Laravel's
@@ -99,7 +117,8 @@ critical certificates.
 
 - **Pruning is irreversible.** Check history older than 90 days and terminal alert deliveries older
   than 180 days are deleted by default. Only the latest result per endpoint, active runs, incident
-  state and unresolved deliveries are preserved. There is no archive/export feature.
+  state and unresolved deliveries are preserved. The CSV export covers the current endpoint list
+  and latest result snapshot only; there is no full-history or alert-delivery archive/export.
 - **Deleting an endpoint deletes its history** (runs, results, thresholds, incident state and
   deliveries) through database cascades.
 - **No built-in backup tooling.** Use `pg_dump`/`pg_restore` and protect `.env`/`APP_KEY` separately.

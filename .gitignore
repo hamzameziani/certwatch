@@ -7,6 +7,9 @@
 /storage/*.key
 /storage/pail
 /vendor
+/_services
+/certwatch.cmd
+/certwatch.sh
 .env
 .env.backup
 .env.production

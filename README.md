@@ -9,10 +9,11 @@ Built with **Laravel 13**, **Livewire 4**, **Laravel Fortify**, Blade, Tailwind 
 and **Redis** (queues, cache, locks). It is designed to run on a single small server with a cron
 entry and queue worker.
 
-> **Status (2026-12-28):** implementation complete; the test suite, lint, static analysis,
-> dependency audits and the production asset build were re-run on PostgreSQL 16 + Redis 7.2
-> (Memurai) + Mailpit on a local Windows machine, and the GitHub Actions workflow passed on GitHub
-> on PHP 8.4 and 8.5 for `main` commits `7abf005`, `a41f516` (run
+> **Status (2027-01-02):** implementation complete; the test suite, lint, static analysis and the
+> production asset build were re-run on PostgreSQL 16 + Redis 7.2 (Memurai) on a local Windows
+> machine after adding inventory tags/notes, bulk actions, CSV export, certificate-change tracking
+> and dashboard analytics. The GitHub Actions workflow last passed on GitHub on PHP 8.4 and 8.5 for
+> `main` commits `7abf005`, `a41f516` (run
 > [52332718557](https://github.com/hamzameziani/certwatch/actions/runs/52332718557)) and the
 > documentation-only commits that follow (see
 > [Actions](https://github.com/hamzameziani/certwatch/actions)).
@@ -28,7 +29,17 @@ entry and queue worker.
 - **Endpoints** — monitor public hostnames on ports allowed by the administrator (default `443`,
   `8443`). Hostnames are normalised (IDNA → lowercase ASCII, trailing dot removed); URLs, IP
   literals, wildcards and invalid labels are rejected. The target hostname + port is **immutable**
-  after creation; label, check interval and paused/enabled state are editable.
+  after creation; label, check interval, paused/enabled state, tags and notes are editable.
+- **Inventory and bulk actions** — organise endpoints with up to eight lowercase tags each and
+  free-text notes, filter the endpoint list by tag chips, search across labels/hostnames/tags/ports,
+  then pause, resume, check or delete selected endpoints in bulk. Every bulk operation is restricted
+  to the signed-in owner and reports how many endpoints actually changed. The **Export CSV** action
+  downloads the owner's endpoints with the current search/status/tag/sort filters applied, including
+  the latest status and leaf fingerprint; spreadsheet-formula prefixes are neutralised.
+- **Dashboard analytics** — portfolio status summary, fresh-and-verified coverage, 24-hour check
+  success rate, an expiry-horizon distribution, upcoming expirations, a needs-attention list, open
+  incidents, recent leaf-certificate changes and recent check results, all scoped to the signed-in
+  account.
 - **Safe checks** — one shared connection path for every check: DNS is resolved at check time, the
   whole answer set must be public (mixed or unsafe answers are rejected before any socket is
   opened), the approved IP is pinned for the connection while the original hostname is kept for SNI
@@ -45,11 +56,15 @@ entry and queue worker.
   constraints guarantee at most one active (`queued`/`running`) run per endpoint. "Check now" is
   rate-limited (6/user/minute, 2/endpoint/minute) and reuses the same reservation workflow.
 - **Alerts** — per-user expiry thresholds (non-empty, positive, unique, `1..max_threshold_days`,
-  at most `max_thresholds`) plus incident and recovery toggles. One e-mail per threshold per
-  certificate fingerprint; when several thresholds are eligible on first observation only the
-  smallest (most urgent) one is sent and the larger ones are recorded as superseded. Incidents open
-  on expired / not yet valid / invalid / check failed and recover only after a later *verified*
-  healthy or expiring result.
+  at most `max_thresholds`) plus incident, recovery and certificate-change toggles. One e-mail per
+  threshold per certificate fingerprint; when several thresholds are eligible on first observation
+  only the smallest (most urgent) one is sent and the larger ones are recorded as superseded.
+  Incidents open on expired / not yet valid / invalid / check failed and recover only after a later
+  *verified* healthy or expiring result. When a completed check captures a leaf certificate whose
+  SHA-256 fingerprint differs from the previous captured fingerprint for that endpoint, the result
+  is recorded as a certificate change and (if the preference is enabled and the endpoint is not
+  paused) one change e-mail is sent. Failed checks that capture no certificate never reset the
+  comparison baseline.
 - **Honest delivery states** — queued e-mails are claimed atomically; definitely pre-send failures
   are retried with backoff; an ambiguous SMTP handoff is recorded as `unknown` and never retried
   automatically. Unknown deliveries can be resolved or retried manually with an explicit duplicate
@@ -75,7 +90,7 @@ was not regenerated after the 2026-12-27 dark-first UI redesign and logo-mark re
 
 | Check | Result | Notes |
 |---|---|---|
-| `php artisan test` (PostgreSQL + Redis) | **264 passed, 0 failed, 0 skipped** | Unit + feature + integration tests; 1,137 assertions; last run 2026-12-28 |
+| `php artisan test` (PostgreSQL + Redis) | **289 passed, 0 failed, 0 skipped** | Unit + feature + integration tests; 1,402 assertions; last run 2027-01-02 |
 | Real Redis worker + two concurrent scheduler processes | **passed** (2 tests) | Separate PHP processes; see `tests/Feature/Integration/RealQueueAndSchedulerTest.php` |
 | Real SMTP handoff through Mailpit | **passed** | `MailpitIntegrationTest` sends over loopback SMTP 1025 and verifies the message via the Mailpit API |
 | `vendor/bin/pint --test` | **passed** | |
@@ -83,8 +98,8 @@ was not regenerated after the 2026-12-27 dark-first UI redesign and logo-mark re
 | `composer validate --strict --no-check-publish` | **valid** | |
 | `composer audit` | **no advisories** | Lockfile refreshed 2026-12-27 (`nesbot/carbon` 3.17.0, `spomky-labs/pki-framework` 1.7.0) and 2026-12-28 (`league/commonmark` 2.12.0, `egulias/email-validator` 4.0.7, `nette/utils` v4.1.7) |
 | `npm audit --omit=dev` | **0 vulnerabilities** | Re-run 2026-12-27 |
-| `npm run build` | **passed** | Vite+ production build; CSS 443.42 kB (45.49 kB gzip), passkeys JS 12.07 kB (3.90 kB gzip) |
-| Migrations from empty DB → rollback → reapply | **passed** | 13 migrations on PostgreSQL 16 |
+| `npm run build` | **passed** | Vite+ production build; CSS 445.79 kB (45.72 kB gzip), passkeys JS 12.07 kB (3.90 kB gzip) |
+| Migrations from empty DB → rollback → reapply | **passed** | 14 migrations on PostgreSQL 16 (including the 2026-01-02 inventory and certificate-change migration) |
 | Headless-Chromium browser journey (register → verify via Mailpit → add endpoint → check now → alert e-mail → preferences → second-user isolation → delete; 320/375/768/1280 px) | **passed**, 25 screenshots (2026-12-22) | One-off evidence in [docs/evidence/e2e](docs/evidence/e2e/README.md); captures the earlier light UI and was not regenerated after the 2026-12-27 redesign. Uses public `example.com:443` for the TLS step and is not part of CI |
 | Docker Compose stack (`compose.yaml`, `docker/Dockerfile`) | **not executed** | Docker is unavailable in the build environment; files are authored for parity only (YAML syntax checked) |
 | GitHub Actions workflow (`.github/workflows/tests.yml`) | **passed on GitHub** (2026-12-27/28: runs [52175349616](https://github.com/hamzameziani/certwatch/actions/runs/52175349616), [52176488608](https://github.com/hamzameziani/certwatch/actions/runs/52176488608) on `7abf005`, and [52332718557](https://github.com/hamzameziani/certwatch/actions/runs/52332718557) on `a41f516`) | Both matrix legs passed — PHP 8.4 and PHP 8.5 — with `postgres:16` + `redis:7` services, Composer/asset setup, both audits, Pint, PHPStan, the test suite and the production build |
@@ -244,13 +259,15 @@ app/
   Services/
     Alerts/              AlertDecisionService, AlertDeliveryService, SmtpFailureClassifier
     Checks/              CheckRunner, CheckLifecycleService, ManualCheckService
+    Dashboard/           DashboardInsights (portfolio analytics)
     Endpoints/           EndpointService, EndpointListing, HostnameNormalizer
     Network/             AddressClassifier, DnsAddressResolver
     Operations/          ConfigValidator, DiagnosticsService
     Status/              StatusEngine
     Tls/                 OpenSslTlsHandshaker, CertificateMetadataExtractor
+app/Http/Controllers/    EndpointExportController (filtered owner-scoped CSV export)
 config/certwatch.php     all operational policy
-database/migrations/     13 migrations incl. 2026_01_01_000001..000008 (CertWatch tables)
+database/migrations/     14 migrations incl. 2026_01_01_000001..000008 (CertWatch tables) and 2026_01_02_000001 (inventory + change tracking)
 resources/views/pages/   Livewire 4 single-file pages (dashboard, endpoints, alerts, operations, settings, auth)
 resources/views/components/ui/  design-system Blade components
 tests/                   Unit, Feature and Feature/Integration suites + fake support

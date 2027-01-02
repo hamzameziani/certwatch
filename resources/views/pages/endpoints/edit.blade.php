@@ -17,6 +17,10 @@ new #[Title('Edit endpoint')] class extends Component
 
     public bool $enabled = true;
 
+    public string $tags = '';
+
+    public string $notes = '';
+
     public function mount(Endpoint $endpoint): void
     {
         // Ownership is enforced as a 404 so other accounts cannot probe endpoint IDs.
@@ -28,6 +32,8 @@ new #[Title('Edit endpoint')] class extends Component
         $this->label = $this->endpoint->label ?? '';
         $this->check_interval_minutes = (string) $this->endpoint->check_interval_minutes;
         $this->enabled = $this->endpoint->enabled;
+        $this->tags = implode(', ', $this->endpoint->normalizedTags());
+        $this->notes = $this->endpoint->notes ?? '';
     }
 
     public function save(EndpointService $service): void
@@ -39,6 +45,8 @@ new #[Title('Edit endpoint')] class extends Component
             'label' => $this->label,
             'check_interval_minutes' => $this->check_interval_minutes,
             'enabled' => $this->enabled,
+            'tags' => $this->tags,
+            'notes' => $this->notes,
         ]);
 
         session()->flash('status', 'Endpoint settings saved.');
@@ -124,6 +132,36 @@ new #[Title('Edit endpoint')] class extends Component
                     wire:model="enabled"
                     hint="Pausing stops scheduled checks. A check already in flight may still finish. Re-enabling schedules a check promptly. Pausing does not send a recovery email."
                 />
+
+                <div class="border-t border-line pt-5">
+                    <x-ui.input
+                        name="tags"
+                        label="Tags (optional)"
+                        wire:model="tags"
+                        maxlength="220"
+                        placeholder="production, payments"
+                        hint="Comma-separated tags used to group and filter endpoints. Up to 8 tags, 24 characters each."
+                        autocomplete="off"
+                    />
+                </div>
+
+                <div>
+                    <label for="notes" class="cw-label">Notes (optional)</label>
+                    <textarea
+                        id="notes"
+                        name="notes"
+                        wire:model="notes"
+                        rows="3"
+                        maxlength="2000"
+                        placeholder="Renewal owner, maintenance window, or anything useful during an incident"
+                        @if ($errors->has('notes')) aria-invalid="true" aria-describedby="notes-hint notes-error" @else aria-describedby="notes-hint" @endif
+                        class="cw-input min-h-24 resize-y"
+                    ></textarea>
+                    <p id="notes-hint" class="cw-hint">Plain-text notes stored with the endpoint. Up to 2000 characters. Never shown to other accounts or sent in alert emails.</p>
+                    @error('notes')
+                        <p id="notes-error" class="cw-error">{{ $message }}</p>
+                    @enderror
+                </div>
 
                 <div class="flex flex-wrap items-center gap-2 border-t border-line pt-5">
                     <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="save">

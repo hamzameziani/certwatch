@@ -20,6 +20,7 @@ class AlertPreferenceFactory extends Factory
             'expiry_threshold_days' => [30, 14, 7, 1],
             'incident_alerts_enabled' => true,
             'recovery_alerts_enabled' => true,
+            'certificate_change_alerts_enabled' => true,
         ];
     }
 }

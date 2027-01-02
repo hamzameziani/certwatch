@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable $next_check_at
  * @property CarbonImmutable|null $last_checked_at
  * @property int|null $latest_check_id
+ * @property array<int, string> $tags
+ * @property string|null $notes
  */
 class Endpoint extends Model
 {
@@ -37,6 +39,8 @@ class Endpoint extends Model
         'next_check_at',
         'last_checked_at',
         'latest_check_id',
+        'tags',
+        'notes',
     ];
 
     protected function casts(): array
@@ -48,6 +52,7 @@ class Endpoint extends Model
             'next_check_at' => 'immutable_datetime',
             'last_checked_at' => 'immutable_datetime',
             'latest_check_id' => 'integer',
+            'tags' => 'array',
         ];
     }
 
@@ -115,6 +120,22 @@ class Endpoint extends Model
     public function target(): string
     {
         return $this->hostname.':'.$this->port;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function normalizedTags(): array
+    {
+        return array_values(array_filter(
+            $this->tags,
+            static fn (string $tag): bool => $tag !== '',
+        ));
+    }
+
+    public function hasTag(string $tag): bool
+    {
+        return in_array(mb_strtolower($tag), $this->normalizedTags(), true);
     }
 
     /**

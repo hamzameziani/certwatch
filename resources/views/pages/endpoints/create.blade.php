@@ -17,6 +17,10 @@ new #[Title('Add endpoint')] class extends Component
 
     public bool $enabled = true;
 
+    public string $tags = '';
+
+    public string $notes = '';
+
     public function mount(): void
     {
         $this->port = (string) (config('certwatch.allowed_ports')[0] ?? 443);
@@ -31,6 +35,8 @@ new #[Title('Add endpoint')] class extends Component
             'port' => $this->port,
             'check_interval_minutes' => $this->check_interval_minutes,
             'enabled' => $this->enabled,
+            'tags' => $this->tags,
+            'notes' => $this->notes,
         ]);
 
         session()->flash('status', 'Endpoint added. The first check will run after the scheduler reserves it and a queue worker completes it.');
@@ -128,6 +134,36 @@ new #[Title('Add endpoint')] class extends Component
                     hint="When paused, no checks are scheduled and no alerts are generated."
                 />
 
+                <div class="border-t border-line pt-5">
+                    <x-ui.input
+                        name="tags"
+                        label="Tags (optional)"
+                        wire:model="tags"
+                        maxlength="220"
+                        placeholder="production, payments"
+                        hint="Comma-separated tags used to group and filter endpoints. Up to 8 tags, 24 characters each; letters, numbers, spaces, hyphens, underscores and dots."
+                        autocomplete="off"
+                    />
+                </div>
+
+                <div>
+                    <label for="notes" class="cw-label">Notes (optional)</label>
+                    <textarea
+                        id="notes"
+                        name="notes"
+                        wire:model="notes"
+                        rows="3"
+                        maxlength="2000"
+                        placeholder="Renewal owner, maintenance window, or anything useful during an incident"
+                        @if ($errors->has('notes')) aria-invalid="true" aria-describedby="notes-hint notes-error" @else aria-describedby="notes-hint" @endif
+                        class="cw-input min-h-24 resize-y"
+                    ></textarea>
+                    <p id="notes-hint" class="cw-hint">Plain-text notes stored with the endpoint. Up to 2000 characters. Never shown to other accounts or sent in alert emails.</p>
+                    @error('notes')
+                        <p id="notes-error" class="cw-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
                 <div class="rounded-md border border-line bg-subtle/50 px-4 py-3 text-xs leading-5 text-ink-muted">
                     <p><span class="font-semibold text-ink-soft">Hostname and port cannot be changed later.</span> If you need a different target, delete this endpoint and add the new one.</p>
                 </div>
@@ -149,7 +185,7 @@ new #[Title('Add endpoint')] class extends Component
                     <li class="flex gap-2.5"><x-ui.icon name="clock" class="mt-1 h-4 w-4 shrink-0 text-brand" />The scheduler reserves the endpoint within about a minute and queues one check.</li>
                     <li class="flex gap-2.5"><x-ui.icon name="shield" class="mt-1 h-4 w-4 shrink-0 text-brand" />A worker resolves the hostname at check time and refuses to connect to private, loopback, link-local or otherwise non-public addresses.</li>
                     <li class="flex gap-2.5"><x-ui.icon name="check" class="mt-1 h-4 w-4 shrink-0 text-brand" />The certificate is observed and independently verified against the trusted CA store for the original hostname.</li>
-                    <li class="flex gap-2.5"><x-ui.icon name="bell" class="mt-1 h-4 w-4 shrink-0 text-brand" />Alerts use your thresholds (default {{ $defaultThresholds }} days) and incident/recovery preferences.</li>
+                    <li class="flex gap-2.5"><x-ui.icon name="bell" class="mt-1 h-4 w-4 shrink-0 text-brand" />Alerts use your thresholds (default {{ $defaultThresholds }} days) and incident, recovery and certificate-change preferences.</li>
                 </ul>
             </x-ui.card>
 

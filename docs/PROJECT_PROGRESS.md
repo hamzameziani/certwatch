@@ -1,7 +1,7 @@
 # CertWatch — Project Progress
 
 - **Project:** CertWatch
-- **Last updated (UTC):** 2026-12-27
+- **Last updated (UTC):** 2027-01-02
 - **Overall state:** DONE (with disclosed untested items — see "Untested / not executable in this environment")
 - **Blueprint:** `CertWatch_Project_Blueprint.xml` v1.1 (revised 2026-12-21; located at `C:\Users\<user>\Projects\CertWatch_Project_Blueprint.xml`)
 
@@ -88,6 +88,16 @@ Requested visual redesign delivered on top of the S01–S22 scope and supersedes
 - Published privately to `https://github.com/hamzameziani/certwatch` as a single root commit authored by `Hamza Meziani <254937504+hamzameziani@users.noreply.github.com>` (271 files, description and 11 topics set; the pre-publication local history stays only on the local `pre-publish-history` branch). Anonymous requests to the repository return 404 while private.
 - First GitHub Actions run failed at job setup because the pinned `actions/setup-node` SHA had a one-character typo (`...4d6491c4...` instead of `...4dcd2491...`); corrected the SHA, amended the root commit, and run [52175016101](https://github.com/hamzameziani/certwatch/actions/runs/52175016101) passed on PHP 8.4 (1m10s) and PHP 8.5 (1m18s).
 - Dependabot opened and auto-closed PR #1 (`shivammathur/setup-php` 2.40.0 → 2.41.0) during the initial push; no action was taken on it.
+
+## Inventory, bulk actions, change tracking and dashboard analytics (2027-01-02)
+
+Delivered on top of the S01–S22 scope as a product-quality upgrade; all existing security invariants are preserved (owner scoping, SSRF policy, immutable hostname+port, dual-handshake fingerprint consistency, verified-email-only alerts, honest delivery states).
+
+- **Schema:** new migration `2026_01_02_000001_add_inventory_and_certificate_change_tracking` (14 migrations total): endpoint tags + notes, certificate-change alert preference, check-result change metadata and backfill, and the widened delivery-type CHECK constraint.
+- **Inventory:** tags/notes on create, edit, show and index; tag filter chips with counts; search matches tags; tag filter preserved in pagination. Bulk pause/resume/check/delete on the endpoint index, always owner-scoped, with honest feedback counts. Owner-scoped filtered CSV export at `GET /endpoints/export` with formula-injection neutralization.
+- **Certificate changes:** every completed check compares its captured leaf fingerprint with the latest earlier result that captured a fingerprint. Changes are recorded in history, shown on the dashboard and endpoint detail, and can send one `certificate_change` e-mail when enabled (never for paused endpoints; failed checks without a certificate never reset the baseline).
+- **Dashboard:** portfolio summary, fresh+verified coverage, 24-hour check success rate, expiry-horizon distribution, upcoming expirations, needs-attention list, open incidents, 30-day certificate changes and recent check results.
+- **Verified:** `php artisan test --compact` 289 passed / 0 failed / 0 skipped (1402 assertions); `pint --test` passed; `phpstan` 0 errors; `composer validate --strict --no-check-publish` valid; `npm.cmd run build` passed (`app-BBLQGVTt.css` 445.79 kB / 45.72 kB gzip); migration fresh -> rollback last step -> reapply passed on PostgreSQL 16. Cleanup removed unused starter-kit views/flux overrides and duplicate example tests, and hides local `_services` + launcher scripts from Git and Docker contexts. Browser/E2E not re-run after these changes; see [docs/LIMITATIONS.md](LIMITATIONS.md) for scope limits.
 
 ## Untested / not executable in this environment
 

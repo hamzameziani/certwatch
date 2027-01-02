@@ -26,7 +26,7 @@ class EndpointService
     ) {}
 
     /**
-     * @param  array{label?: string|null, hostname?: string, port?: int|string|null, check_interval_minutes?: int|string|null, enabled?: bool|int|string|null}  $input
+     * @param  array{label?: string|null, hostname?: string, port?: int|string|null, check_interval_minutes?: int|string|null, enabled?: bool|int|string|null, tags?: array<int, string>|string|null, notes?: string|null}  $input
      *
      * @throws ValidationException
      */
@@ -35,6 +35,8 @@ class EndpointService
         $errors = [];
 
         $label = $this->normalizeLabel($input['label'] ?? null, $errors);
+        $tags = $this->normalizeTags($input['tags'] ?? [], $errors);
+        $notes = $this->normalizeNotes($input['notes'] ?? null, $errors);
 
         $hostname = null;
 
@@ -67,7 +69,7 @@ class EndpointService
         }
 
         try {
-            return DB::transaction(function () use ($user, $label, $hostname, $port, $interval, $enabled): Endpoint {
+            return DB::transaction(function () use ($user, $label, $hostname, $port, $interval, $enabled, $tags, $notes): Endpoint {
                 $now = $this->clock->now();
 
                 return Endpoint::query()->create([
@@ -78,6 +80,8 @@ class EndpointService
                     'check_interval_minutes' => $interval,
                     'enabled' => $enabled,
                     'next_check_at' => $now,
+                    'tags' => $tags,
+                    'notes' => $notes,
                 ]);
             });
         } catch (UniqueConstraintViolationException) {
@@ -90,7 +94,7 @@ class EndpointService
     /**
      * Update editable fields only. Target hostname and port are never changed.
      *
-     * @param  array{label?: string|null, check_interval_minutes?: int|string|null, enabled?: bool|int|string|null}  $input
+     * @param  array{label?: string|null, check_interval_minutes?: int|string|null, enabled?: bool|int|string|null, tags?: array<int, string>|string|null, notes?: string|null}  $input
      *
      * @throws ValidationException
      */
@@ -99,6 +103,8 @@ class EndpointService
         $errors = [];
 
         $label = $this->normalizeLabel(array_key_exists('label', $input) ? $input['label'] : $endpoint->label, $errors);
+        $tags = $this->normalizeTags(array_key_exists('tags', $input) ? $input['tags'] : $endpoint->normalizedTags(), $errors);
+        $notes = $this->normalizeNotes(array_key_exists('notes', $input) ? $input['notes'] : $endpoint->notes, $errors);
         $interval = $this->parseInterval(
             array_key_exists('check_interval_minutes', $input) ? $input['check_interval_minutes'] : $endpoint->check_interval_minutes,
             $errors,
@@ -111,7 +117,7 @@ class EndpointService
 
         assert($interval !== null);
 
-        return DB::transaction(function () use ($endpoint, $label, $interval, $enabled): Endpoint {
+        return DB::transaction(function () use ($endpoint, $label, $interval, $enabled, $tags, $notes): Endpoint {
             $locked = Endpoint::query()->whereKey($endpoint->id)->lockForUpdate()->firstOrFail();
             $now = $this->clock->now();
             $wasEnabled = $locked->enabled;
@@ -120,6 +126,8 @@ class EndpointService
             $locked->label = $label;
             $locked->check_interval_minutes = $interval;
             $locked->enabled = $enabled;
+            $locked->tags = $tags;
+            $locked->notes = $notes;
 
             if ($enabled) {
                 if (! $wasEnabled) {
@@ -167,6 +175,107 @@ class EndpointService
     }
 
     /**
+     * Pause or resume many endpoints owned by the given user in one transaction.
+     *
+     * Selection is always restricted to the owner's endpoints, so IDs belonging
+     * to other accounts are ignored. Resuming schedules a prompt check, matching
+     * the single-endpoint update behavior.
+     *
+     * @param  array<int, int|string>  $ids
+     * @return int number of endpoints updated
+     */
+    public function setEnabledForUser(User $user, array $ids, bool $enabled, ?CarbonImmutable $now = null): int
+    {
+        $cleanIds = $this->normalizeIds($ids);
+
+        if ($cleanIds === []) {
+            return 0;
+        }
+
+        $now ??= $this->clock->now();
+
+        return DB::transaction(function () use ($user, $cleanIds, $enabled, $now): int {
+            $endpoints = Endpoint::query()
+                ->where('user_id', $user->id)
+                ->whereIn('id', $cleanIds)
+                ->lockForUpdate()
+                ->get();
+
+            $updated = 0;
+
+            foreach ($endpoints as $endpoint) {
+                if ($endpoint->enabled === $enabled) {
+                    continue;
+                }
+
+                $endpoint->enabled = $enabled;
+
+                if ($enabled) {
+                    // Re-enabling schedules a prompt check rather than waiting out the old window.
+                    $endpoint->next_check_at = $now;
+                }
+
+                $endpoint->save();
+                $updated++;
+            }
+
+            return $updated;
+        });
+    }
+
+    /**
+     * Delete many endpoints owned by the given user, including their history.
+     *
+     * @param  array<int, int|string>  $ids
+     * @return int number of endpoints deleted
+     */
+    public function deleteManyForUser(User $user, array $ids): int
+    {
+        $cleanIds = $this->normalizeIds($ids);
+
+        if ($cleanIds === []) {
+            return 0;
+        }
+
+        $endpoints = Endpoint::query()
+            ->where('user_id', $user->id)
+            ->whereIn('id', $cleanIds)
+            ->get();
+
+        $deleted = 0;
+
+        DB::transaction(function () use ($endpoints, &$deleted): void {
+            foreach ($endpoints as $endpoint) {
+                $this->delete($endpoint);
+                $deleted++;
+            }
+        });
+
+        return $deleted;
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $ids
+     * @return array<int, int>
+     */
+    private function normalizeIds(array $ids): array
+    {
+        $clean = [];
+
+        foreach ($ids as $id) {
+            if (is_int($id) || (is_string($id) && ctype_digit($id))) {
+                $value = (int) $id;
+
+                if ($value > 0) {
+                    $clean[] = $value;
+                }
+            }
+        }
+
+        return array_values(array_unique($clean));
+    }
+
+    /**
      * @param  array<string, string>  $errors
      */
     private function normalizeLabel(mixed $raw, array &$errors): ?string
@@ -200,6 +309,112 @@ class EndpointService
         }
 
         return $label;
+    }
+
+    /**
+     * @param  array<string, string>  $errors
+     * @return list<string>
+     */
+    private function normalizeTags(mixed $raw, array &$errors): array
+    {
+        if ($raw === null || $raw === '') {
+            return [];
+        }
+
+        if (is_string($raw)) {
+            $parts = preg_split('/[,;]+/u', $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        } elseif (is_array($raw)) {
+            $parts = [];
+
+            foreach ($raw as $item) {
+                if (! is_string($item) && ! is_numeric($item)) {
+                    $errors['tags'] = 'Tags must be text values separated by commas.';
+
+                    return [];
+                }
+
+                foreach (preg_split('/[,;]+/u', (string) $item, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $part) {
+                    $parts[] = $part;
+                }
+            }
+        } else {
+            $errors['tags'] = 'Tags must be text values separated by commas.';
+
+            return [];
+        }
+
+        $maxTags = 8;
+        $tags = [];
+
+        foreach ($parts as $part) {
+            $tag = mb_strtolower(trim($part));
+
+            if ($tag === '') {
+                continue;
+            }
+
+            if (mb_strlen($tag) > 24) {
+                $errors['tags'] = 'Each tag may be at most 24 characters.';
+
+                return [];
+            }
+
+            if (preg_match('/^[\pL\pN][\pL\pN _.-]*$/u', $tag) !== 1) {
+                $errors['tags'] = 'Tags may contain letters, numbers, spaces, hyphens, underscores and dots, and must start with a letter or number.';
+
+                return [];
+            }
+
+            $tag = preg_replace('/\s+/u', ' ', $tag) ?? $tag;
+
+            if (! in_array($tag, $tags, true)) {
+                $tags[] = $tag;
+            }
+        }
+
+        if (count($tags) > $maxTags) {
+            $errors['tags'] = sprintf('You can add at most %d tags per endpoint.', $maxTags);
+
+            return [];
+        }
+
+        return $tags;
+    }
+
+    /**
+     * @param  array<string, string>  $errors
+     */
+    private function normalizeNotes(mixed $raw, array &$errors): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+
+        if (! is_string($raw)) {
+            $errors['notes'] = 'Notes must be text.';
+
+            return null;
+        }
+
+        if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $raw) === 1) {
+            $errors['notes'] = 'Notes must not contain control characters.';
+
+            return null;
+        }
+
+        $notes = trim(str_replace(["\r\n", "\r"], "\n", $raw));
+
+        if ($notes === '') {
+            return null;
+        }
+
+        if (mb_strlen($notes) > 2000) {
+            $errors['notes'] = 'Notes may not be longer than 2000 characters.';
+
+            return null;
+        }
+
+        return $notes;
     }
 
     /**
